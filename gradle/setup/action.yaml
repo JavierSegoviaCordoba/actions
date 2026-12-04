@@ -22,6 +22,7 @@ inputs:
     default: |
       caches
       notifications
+      testkit
     description: 'Paths within Gradle User Home to cache'
     required: false
     type: string
