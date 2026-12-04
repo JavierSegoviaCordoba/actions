@@ -18,6 +18,13 @@ inputs:
     description: 'Cache encryption key'
     required: true
     type: string
+  gradle-home-cache-includes:
+    default: |
+      caches
+      notifications
+    description: 'Paths within Gradle User Home to cache'
+    required: false
+    type: string
   validate-wrappers:
     default: true
     description: 'Validate Gradle wrappers'
@@ -34,4 +41,5 @@ runs:
         cache-disabled: ${{ inputs.cache-enabled == false }}
         cache-encryption-key: ${{ inputs.cache-encryption-key }}
         cache-cleanup: ${{ inputs.cache-cleanup }}
+        gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
         validate-wrappers: ${{ inputs.validate-wrappers }}
