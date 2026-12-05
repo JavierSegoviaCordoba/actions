@@ -41,18 +41,6 @@ runs:
       shell: bash
       run: sudo mdutil -a -i off || true
 
-    - name: Exclude Gradle directories from Windows Defender
-      if: runner.os == 'Windows'
-      shell: pwsh
-      run: |
-        try {
-          Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE", "$env:USERPROFILE\.gradle", "$env:USERPROFILE\.m2", "$env:USERPROFILE\.konan"
-          Add-MpPreference -ExclusionProcess "java.exe"
-          Get-MpPreference | Select-Object DisableRealtimeMonitoring, ExclusionPath, ExclusionProcess | Format-List
-        } catch {
-          Write-Host "Windows Defender exclusions not applied: $_"
-        }
-
     - name: 🐘 Setup Gradle
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
       with:
