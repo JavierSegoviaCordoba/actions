@@ -21,8 +21,16 @@ runs:
 
   steps:
     - name: ✅ Pull request auto approve
-      uses: hmarr/auto-approve-action@f0939ea97e9205ef24d872e76833fa908a770363 # v4.0.0
-      with:
-        github-token: ${{ inputs.github-token }}
-        pull-request-number: ${{ inputs.pull-request-number }}
-        review-message: ${{ inputs.review-message }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PULL_REQUEST_NUMBER: ${{ inputs.pull-request-number }}
+        REVIEW_MESSAGE: ${{ inputs.review-message }}
+      run: |
+        author=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PULL_REQUEST_NUMBER" --jq .user.login)
+        approver=$(gh api user --jq .login 2>/dev/null || true)
+        if [ "$author" = "$approver" ]; then
+          echo "The approver is the pull request author, skipping the approval"
+        else
+          gh pr review "$PULL_REQUEST_NUMBER" --repo "$GITHUB_REPOSITORY" --approve --body "$REVIEW_MESSAGE"
+        fi
