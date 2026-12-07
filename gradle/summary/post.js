@@ -132,14 +132,19 @@ function buildsSection(builds) {
     const rows = builds.map(build => {
         const status = build.failures.length === 0 ? '✅' : '❌'
         const command = `\`${build.requestedTasks || 'help'}\``
-        return `| ${status} | ${command} | ${configurationCache(build)} | ${tasks(build.tasks)} | ${duration(build.durationMs)} |`
+        const time = isConfigurationFailure(build) ? '➖' : duration(build.durationMs)
+        return `| ${status} | ${command} | ${configurationCache(build)} | ${tasks(build.tasks)} | ${time} |`
     })
     return ['| | Command | Configuration cache | Tasks | ⏱️ |', '|---|---|---|---|---|', ...rows, ''].join('\n')
 }
 
-function configurationCache(build) {
+function isConfigurationFailure(build) {
     const tasksCount = Object.values(build.tasks).reduce((sum, count) => sum + count, 0)
-    if (tasksCount === 0 && build.failures.length > 0) return '➖'
+    return tasksCount === 0 && build.failures.length > 0
+}
+
+function configurationCache(build) {
+    if (isConfigurationFailure(build)) return '➖'
     if (build.configurationCache === 'reused') return '♻️ Reused'
     if (build.configurationCache === 'stored') return '💾 Stored'
     return '🚫 Disabled'
@@ -179,11 +184,15 @@ function failuresSection(builds) {
 
 function taskReason(messages) {
     const reasons = messages.filter(message => !message.startsWith('Execution failed for task'))
-    return (reasons.length > 0 ? reasons : messages).join(' · ')
+    return (reasons.length > 0 ? reasons : messages).map(withoutReportLinks).join(' · ')
+}
+
+function withoutReportLinks(message) {
+    return message.replace(/\s*See the report at: file:\S+/g, '').trim()
 }
 
 function distinct(messages) {
-    const unique = [...new Set(messages.map(message => message.trim()))]
+    const unique = [...new Set(messages.map(withoutReportLinks))]
     return unique.filter(message => !unique.some(other => other !== message && other.includes(message)))
 }
 
