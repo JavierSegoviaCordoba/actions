@@ -1,0 +1,48 @@
+name: gradle-summary
+
+on:
+  pull_request:
+    paths:
+      - '.github/gradle-summary-sample/**'
+      - '.github/workflows/gradle-summary.yaml'
+      - 'gradle/summary/**'
+
+jobs:
+  gradle-summary:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ macos-latest, ubuntu-latest, windows-latest ]
+
+    runs-on: ${{ matrix.os }}
+
+    defaults:
+      run:
+        working-directory: .github/gradle-summary-sample
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        with:
+          gradle-version: '9.9.3'
+          cache-disabled: true
+
+      - name: Gradle summary
+        uses: ./gradle/summary
+
+      - name: Build storing the configuration cache
+        run: gradle build --configuration-cache
+
+      - name: Build reusing the configuration cache
+        run: gradle build --configuration-cache
+
+      - name: Build with a failing test
+        continue-on-error: true
+        run: gradle build --configuration-cache -PfailingTest=true
+
+      - name: Build with a broken build script
+        continue-on-error: true
+        run: gradle build --configuration-cache -PbrokenBuildScript=true

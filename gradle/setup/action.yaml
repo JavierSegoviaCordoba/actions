@@ -49,3 +49,6 @@ runs:
         cache-cleanup: ${{ inputs.cache-cleanup }}
         gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
         validate-wrappers: ${{ inputs.validate-wrappers }}
+
+    - name: 📊 Gradle summary
+      uses: JavierSegoviaCordoba/actions/gradle/summary@main

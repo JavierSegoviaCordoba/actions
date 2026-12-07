@@ -1,0 +1,196 @@
+import groovy.json.JsonOutput
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+import org.gradle.api.configuration.BuildFeatures
+import org.gradle.api.flow.BuildWorkResult
+import org.gradle.api.flow.FlowAction
+import org.gradle.api.flow.FlowParameters
+import org.gradle.api.flow.FlowProviders
+import org.gradle.api.flow.FlowScope
+import org.gradle.api.logging.Logging
+import org.gradle.api.provider.ListProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.services.BuildService
+import org.gradle.api.services.BuildServiceParameters
+import org.gradle.api.tasks.Input
+import org.gradle.build.event.BuildEventsListenerRegistry
+import org.gradle.tooling.Failure
+import org.gradle.tooling.events.FinishEvent
+import org.gradle.tooling.events.OperationCompletionListener
+import org.gradle.tooling.events.task.TaskFailureResult
+import org.gradle.tooling.events.task.TaskFinishEvent
+import org.gradle.tooling.events.task.TaskSkippedResult
+import org.gradle.tooling.events.task.TaskSuccessResult
+import org.gradle.util.GradleVersion
+
+def runnerTemp = System.getenv("RUNNER_TEMP")
+def isSupported = GradleVersion.current().baseVersion >= GradleVersion.version("8.5")
+
+if (gradle.parent == null && runnerTemp && isSupported) {
+    try {
+        def summaryDir = new File(runnerTemp, "gradle-summary")
+        summaryDir.mkdirs()
+        new File(summaryDir, GradleSummaryAction.ConfigurationMarker).text = System.currentTimeMillis().toString()
+        gradle.extensions.extraProperties.set(GradleSummaryPlugin.SummaryDirProperty, summaryDir.absolutePath)
+        apply plugin: GradleSummaryPlugin
+    } catch (Throwable throwable) {
+        logger.warn("Gradle summary is disabled: ${throwable.message}")
+    }
+}
+
+abstract class GradleSummaryPlugin implements Plugin<Gradle> {
+
+    static final String SummaryDirProperty = "gradleSummaryDir"
+
+    @Inject
+    abstract FlowScope getFlowScope()
+
+    @Inject
+    abstract FlowProviders getFlowProviders()
+
+    @Inject
+    abstract BuildEventsListenerRegistry getListenerRegistry()
+
+    @Inject
+    abstract BuildFeatures getBuildFeatures()
+
+    void apply(Gradle gradle) {
+        def summaryDir = gradle.extensions.extraProperties.get(SummaryDirProperty) as String
+        def service = gradle.sharedServices.registerIfAbsent(GradleSummaryService.Name, GradleSummaryService) { spec ->
+            spec.parameters.summaryDir.set(summaryDir)
+        }
+        listenerRegistry.onTaskCompletion(service)
+        flowScope.always(GradleSummaryAction) { spec ->
+            spec.parameters.summaryDir.set(summaryDir)
+            spec.parameters.requestedTasks.set(gradle.startParameter.taskNames.join(" "))
+            spec.parameters.gradleVersion.set(GradleVersion.current().version)
+            spec.parameters.configurationCacheActive.set(buildFeatures.configurationCache.active)
+            spec.parameters.failures.set(
+                flowProviders.buildWorkResult.map { BuildWorkResult result ->
+                    result.failure.map { Throwable failure -> GradleSummaryAction.messages(failure) }.orElse([])
+                }
+            )
+        }
+    }
+}
+
+abstract class GradleSummaryService implements BuildService<GradleSummaryService.Parameters>, OperationCompletionListener, AutoCloseable {
+
+    static final String Name = "gradleSummary"
+
+    interface Parameters extends BuildServiceParameters {
+        Property<String> getSummaryDir()
+    }
+
+    final ConcurrentLinkedQueue<Long> taskStartTimes = new ConcurrentLinkedQueue<>()
+    final AtomicInteger executed = new AtomicInteger()
+    final AtomicInteger fromCache = new AtomicInteger()
+    final AtomicInteger upToDate = new AtomicInteger()
+    final AtomicInteger skipped = new AtomicInteger()
+    final AtomicInteger failed = new AtomicInteger()
+    final ConcurrentLinkedQueue<Map> failedTasks = new ConcurrentLinkedQueue<>()
+
+    void onFinish(FinishEvent event) {
+        try {
+            if (event instanceof TaskFinishEvent) record(event)
+        } catch (Throwable throwable) {
+            Logging.getLogger(GradleSummaryService).warn("Gradle summary failed to record a task: ${throwable.message}")
+        }
+    }
+
+    void record(TaskFinishEvent event) {
+        def result = event.result
+        taskStartTimes.add(result.startTime)
+        if (result instanceof TaskFailureResult) {
+            failed.incrementAndGet()
+            failedTasks.add([
+                path: event.descriptor.taskPath,
+                messages: result.failures.collectMany { Failure failure -> GradleSummaryService.messages(failure) }.unique(),
+            ])
+        } else if (result instanceof TaskSkippedResult) {
+            skipped.incrementAndGet()
+        } else if (result instanceof TaskSuccessResult) {
+            if (result.fromCache) fromCache.incrementAndGet()
+            else if (result.upToDate) upToDate.incrementAndGet()
+            else executed.incrementAndGet()
+        }
+    }
+
+    void close() {
+        try {
+            def now = System.currentTimeMillis()
+            def tasks = [
+                firstTaskStartedAt: taskStartTimes.min() ?: now,
+                executed: executed.get(),
+                fromCache: fromCache.get(),
+                upToDate: upToDate.get(),
+                skipped: skipped.get(),
+                failed: failed.get(),
+                failedTasks: failedTasks.toList(),
+            ]
+            new File(parameters.summaryDir.get(), "tasks-${now}-${System.nanoTime()}.json").text = JsonOutput.toJson(tasks)
+        } catch (Throwable throwable) {
+            Logging.getLogger(GradleSummaryService).warn("Gradle summary failed to write the tasks summary: ${throwable.message}")
+        }
+    }
+
+    static List<String> messages(Failure failure) {
+        ([failure.message] + failure.causes.collectMany { Failure cause -> messages(cause) }).findAll { it != null }
+    }
+}
+
+abstract class GradleSummaryAction implements FlowAction<Parameters> {
+
+    static final String ConfigurationMarker = "configuration-started"
+
+    interface Parameters extends FlowParameters {
+        @Input
+        Property<String> getSummaryDir()
+
+        @Input
+        Property<String> getRequestedTasks()
+
+        @Input
+        Property<String> getGradleVersion()
+
+        @Input
+        Property<Boolean> getConfigurationCacheActive()
+
+        @Input
+        ListProperty<String> getFailures()
+    }
+
+    void execute(Parameters parameters) {
+        try {
+            write(parameters)
+        } catch (Throwable throwable) {
+            Logging.getLogger(GradleSummaryAction).warn("Gradle summary failed to write the build summary: ${throwable.message}")
+        }
+    }
+
+    void write(Parameters parameters) {
+        def summaryDir = new File(parameters.summaryDir.get())
+        def marker = new File(summaryDir, ConfigurationMarker)
+        def configuredAt = marker.exists() ? marker.text.trim().toLong() : null
+        marker.delete()
+        def configurationCache =
+            !parameters.configurationCacheActive.get() ? "disabled" : configuredAt != null ? "stored" : "reused"
+        def now = System.currentTimeMillis()
+        def result = [
+            requestedTasks: parameters.requestedTasks.get(),
+            gradleVersion: parameters.gradleVersion.get(),
+            configurationCache: configurationCache,
+            configuredAt: configuredAt,
+            finishedAt: now,
+            failures: parameters.failures.get(),
+        ]
+        new File(summaryDir, "result-${now}-${System.nanoTime()}.json").text = JsonOutput.toJson(result)
+    }
+
+    static List<String> messages(Throwable failure) {
+        def causes = failure.respondsTo("getCauses") ? failure.causes : [failure.cause]
+        def nested = causes.findAll { cause -> cause != null && cause != failure }
+        ([failure.message] + nested.collectMany { cause -> messages(cause) }).findAll { it != null }.unique()
+    }
+}
