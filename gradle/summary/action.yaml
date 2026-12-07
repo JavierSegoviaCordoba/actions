@@ -1,0 +1,9 @@
+name: 'Gradle summary'
+
+description: 'Adds a Gradle summary to the job summary: configuration cache, tasks, failures and tests'
+
+runs:
+  using: 'node24'
+  main: 'main.js'
+  post: 'post.js'
+  post-if: '!cancelled()'
