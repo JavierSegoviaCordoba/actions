@@ -9,7 +9,7 @@ inputs:
     required: true
     type: string
   java-version:
-    default: '21'
+    default: '25'
     description: 'Java version'
     required: true
     type: string
