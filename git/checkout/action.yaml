@@ -8,6 +8,11 @@ inputs:
     description: 'Depth for fetching'
     required: true
     type: string
+  ref:
+    default: ''
+    description: 'Branch, tag or SHA to check out, the one of the event when empty'
+    required: false
+    type: string
   token:
     default: ${{ github.token }}
     description: 'GitHub token'
@@ -22,4 +27,5 @@ runs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         fetch-depth: ${{ inputs.fetch-depth }}
+        ref: ${{ inputs.ref }}
         token: ${{ inputs.token }}
