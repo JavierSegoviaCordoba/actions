@@ -1,0 +1,31 @@
+name: 'Latexmk'
+
+description: 'Action for building LaTeX documents with latexmk'
+
+inputs:
+  format:
+    default: 'pdf'
+    description: 'File format to generate'
+    required: true
+    type: string
+  filename:
+    default: 'main.tex'
+    description: 'Source file name'
+    required: false
+    type: string
+  options:
+    default: ''
+    description: 'Latexmk options'
+    required: false
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: ✒️📃 Latexmk
+      uses: hspaans/latexmk-action@eecdfff4810a6b041362089994e2e0b199c9c71f # v2.1.1
+      with:
+        format: ${{ inputs.format }}
+        filename: ${{ inputs.filename }}
+        options: ${{ inputs.options }}
