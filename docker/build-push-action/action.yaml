@@ -1,8 +1,39 @@
 name: 'Build and push Docker images'
 
+description: 'Action for building and pushing Docker images'
+
+inputs:
+  context:
+    description: 'Build context, the Git repository if empty'
+    required: false
+    type: string
+  push:
+    default: 'false'
+    description: 'Push the image to the registry'
+    required: false
+    type: string
+  provenance:
+    description: 'Provenance attestation'
+    required: false
+    type: string
+  tags:
+    description: 'Image tags'
+    required: false
+    type: string
+  labels:
+    description: 'Image labels'
+    required: false
+    type: string
+
 runs:
   using: "composite"
 
   steps:
     - name: 🛠️ Build and push 🐳 Docker images
       uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: ${{ inputs.context }}
+        push: ${{ inputs.push }}
+        provenance: ${{ inputs.provenance }}
+        tags: ${{ inputs.tags }}
+        labels: ${{ inputs.labels }}

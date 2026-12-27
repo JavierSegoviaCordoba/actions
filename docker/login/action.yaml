@@ -1,0 +1,28 @@
+name: 'Log in to a Docker registry'
+
+description: 'Action for logging in to a Docker registry'
+
+inputs:
+  registry:
+    description: 'Registry server, Docker Hub if empty'
+    required: false
+    type: string
+  username:
+    description: 'Username'
+    required: true
+    type: string
+  password:
+    description: 'Password or token'
+    required: true
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: 🔑 Log in to 🐳 registry
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ${{ inputs.registry }}
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}

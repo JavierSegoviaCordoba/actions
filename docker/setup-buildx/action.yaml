@@ -1,0 +1,24 @@
+name: 'Setup Docker Buildx'
+
+description: 'Action for setting up Docker Buildx'
+
+inputs:
+  driver:
+    default: 'docker-container'
+    description: 'Builder driver'
+    required: false
+    type: string
+  endpoint:
+    description: 'Docker socket or remote builder address'
+    required: false
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: 🛠️ Set up 🐳 Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      with:
+        driver: ${{ inputs.driver }}
+        endpoint: ${{ inputs.endpoint }}
