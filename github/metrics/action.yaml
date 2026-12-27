@@ -1,0 +1,192 @@
+name: 'Metrics'
+
+description: 'Action for generating GitHub profile metrics'
+
+inputs:
+  token:
+    description: 'Token'
+    required: true
+    type: string
+  user:
+    default: <default-value>
+    description: 'User'
+    required: false
+    type: string
+  template:
+    default: <default-value>
+    description: 'Template'
+    required: false
+    type: string
+  base:
+    default: <default-value>
+    description: 'Base'
+    required: false
+    type: string
+  repositories:
+    default: <default-value>
+    description: 'Repositories'
+    required: false
+    type: string
+  repositories_batch:
+    default: <default-value>
+    description: 'Repositories batch'
+    required: false
+    type: string
+  repositories_forks:
+    default: <default-value>
+    description: 'Repositories forks'
+    required: false
+    type: string
+  config_timezone:
+    default: ""
+    description: 'Config timezone'
+    required: false
+    type: string
+  plugin_isocalendar:
+    default: <default-value>
+    description: 'Plugin isocalendar'
+    required: false
+    type: string
+  plugin_isocalendar_duration:
+    default: <default-value>
+    description: 'Plugin isocalendar duration'
+    required: false
+    type: string
+  plugin_languages:
+    default: <default-value>
+    description: 'Plugin languages'
+    required: false
+    type: string
+  plugin_languages_categories:
+    default: <default-value>
+    description: 'Plugin languages categories'
+    required: false
+    type: string
+  plugin_languages_colors:
+    default: <default-value>
+    description: 'Plugin languages colors'
+    required: false
+    type: string
+  plugin_languages_details:
+    default: <default-value>
+    description: 'Plugin languages details'
+    required: false
+    type: string
+  plugin_languages_limit:
+    default: <default-value>
+    description: 'Plugin languages limit'
+    required: false
+    type: string
+  plugin_languages_recent_categories:
+    default: <default-value>
+    description: 'Plugin languages recent categories'
+    required: false
+    type: string
+  plugin_languages_recent_days:
+    default: <default-value>
+    description: 'Plugin languages recent days'
+    required: false
+    type: string
+  plugin_languages_recent_load:
+    default: <default-value>
+    description: 'Plugin languages recent load'
+    required: false
+    type: string
+  plugin_languages_sections:
+    default: <default-value>
+    description: 'Plugin languages sections'
+    required: false
+    type: string
+  plugin_languages_threshold:
+    default: <default-value>
+    description: 'Plugin languages threshold'
+    required: false
+    type: string
+  plugin_lines:
+    default: <default-value>
+    description: 'Plugin lines'
+    required: false
+    type: string
+  plugin_notable:
+    default: <default-value>
+    description: 'Plugin notable'
+    required: false
+    type: string
+  plugin_notable_filter:
+    default: <default-value>
+    description: 'Plugin notable filter'
+    required: false
+    type: string
+  plugin_notable_from:
+    default: <default-value>
+    description: 'Plugin notable from'
+    required: false
+    type: string
+  plugin_notable_repositories:
+    default: <default-value>
+    description: 'Plugin notable repositories'
+    required: false
+    type: string
+  plugin_notable_self:
+    default: <default-value>
+    description: 'Plugin notable self'
+    required: false
+    type: string
+  plugin_repositories:
+    default: <default-value>
+    description: 'Plugin repositories'
+    required: false
+    type: string
+  plugin_stackoverflow:
+    default: <default-value>
+    description: 'Plugin stackoverflow'
+    required: false
+    type: string
+  plugin_stackoverflow_sections:
+    default: <default-value>
+    description: 'Plugin stackoverflow sections'
+    required: false
+    type: string
+  plugin_stackoverflow_user:
+    default: <default-value>
+    description: 'Plugin stackoverflow user'
+    required: false
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: 📊 Metrics
+      uses: lowlighter/metrics@65836723097537a54cd8eb90f61839426b4266b6 # v3.34
+      with:
+        token: ${{ inputs.token }}
+        user: ${{ inputs.user }}
+        template: ${{ inputs.template }}
+        base: ${{ inputs.base }}
+        repositories: ${{ inputs.repositories }}
+        repositories_batch: ${{ inputs.repositories_batch }}
+        repositories_forks: ${{ inputs.repositories_forks }}
+        config_timezone: ${{ inputs.config_timezone }}
+        plugin_isocalendar: ${{ inputs.plugin_isocalendar }}
+        plugin_isocalendar_duration: ${{ inputs.plugin_isocalendar_duration }}
+        plugin_languages: ${{ inputs.plugin_languages }}
+        plugin_languages_categories: ${{ inputs.plugin_languages_categories }}
+        plugin_languages_colors: ${{ inputs.plugin_languages_colors }}
+        plugin_languages_details: ${{ inputs.plugin_languages_details }}
+        plugin_languages_limit: ${{ inputs.plugin_languages_limit }}
+        plugin_languages_recent_categories: ${{ inputs.plugin_languages_recent_categories }}
+        plugin_languages_recent_days: ${{ inputs.plugin_languages_recent_days }}
+        plugin_languages_recent_load: ${{ inputs.plugin_languages_recent_load }}
+        plugin_languages_sections: ${{ inputs.plugin_languages_sections }}
+        plugin_languages_threshold: ${{ inputs.plugin_languages_threshold }}
+        plugin_lines: ${{ inputs.plugin_lines }}
+        plugin_notable: ${{ inputs.plugin_notable }}
+        plugin_notable_filter: ${{ inputs.plugin_notable_filter }}
+        plugin_notable_from: ${{ inputs.plugin_notable_from }}
+        plugin_notable_repositories: ${{ inputs.plugin_notable_repositories }}
+        plugin_notable_self: ${{ inputs.plugin_notable_self }}
+        plugin_repositories: ${{ inputs.plugin_repositories }}
+        plugin_stackoverflow: ${{ inputs.plugin_stackoverflow }}
+        plugin_stackoverflow_sections: ${{ inputs.plugin_stackoverflow_sections }}
+        plugin_stackoverflow_user: ${{ inputs.plugin_stackoverflow_user }}
