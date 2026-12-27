@@ -1,0 +1,40 @@
+name: 'Android Emulator Runner'
+
+description: 'Action for running a script on an Android emulator'
+
+inputs:
+  api-level:
+    description: 'API level of the system image'
+    required: true
+    type: string
+  arch:
+    default: 'x86'
+    description: 'CPU architecture of the system image'
+    required: false
+    type: string
+  profile:
+    description: 'Hardware profile of the virtual device'
+    required: false
+    type: string
+  target:
+    default: 'default'
+    description: 'Target of the system image'
+    required: false
+    type: string
+  script:
+    description: 'Script to run on the emulator'
+    required: true
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: 📱 Run on 🤖 emulator
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+      with:
+        api-level: ${{ inputs.api-level }}
+        arch: ${{ inputs.arch }}
+        profile: ${{ inputs.profile }}
+        target: ${{ inputs.target }}
+        script: ${{ inputs.script }}
