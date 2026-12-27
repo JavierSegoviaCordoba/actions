@@ -1,0 +1,25 @@
+name: 'Setup Ruby'
+
+description: 'Action for setting up Ruby and caching its gems'
+
+inputs:
+  ruby-version:
+    default: 'ruby'
+    description: 'Ruby version to use'
+    required: true
+    type: string
+  bundler-cache:
+    default: 'true'
+    description: 'Whether to run bundle install and cache the gems'
+    required: true
+    type: string
+
+runs:
+  using: "composite"
+
+  steps:
+    - name: 💎 Setup Ruby
+      uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+      with:
+        ruby-version: ${{ inputs.ruby-version }}
+        bundler-cache: ${{ inputs.bundler-cache }}
