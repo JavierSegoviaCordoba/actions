@@ -2,7 +2,7 @@ const fs = require('fs')
 const path = require('path')
 
 const workspace = path.resolve(process.env.GITHUB_WORKSPACE || process.cwd())
-const ignoredDirs = new Set(['build', 'src', 'node_modules'])
+const ignoredDirs = /^(build|gradle|node_modules|src|main|resources|test(Fixtures|Functional|Integration)?)$/
 
 const read = (dir, names) =>
     names
@@ -13,6 +13,22 @@ const read = (dir, names) =>
 
 const settingsOf = dir => read(dir, ['settings.gradle', 'settings.gradle.kts'])
 
+const childDirs = dir =>
+    fs
+        .readdirSync(dir, { withFileTypes: true })
+        .filter(entry => entry.isDirectory() && !entry.name.startsWith('.') && !ignoredDirs.test(entry.name))
+        .map(entry => path.join(dir, entry.name))
+
+const isProject = dir => ['build.gradle', 'build.gradle.kts'].some(name => fs.existsSync(path.join(dir, name)))
+
+const autoIncludedBuilds = dir =>
+    childDirs(dir).flatMap(child => {
+        if (hasSettings(child)) return [child]
+        return isProject(child) ? [] : autoIncludedBuilds(child)
+    })
+
+const hasSettings = dir => ['settings.gradle', 'settings.gradle.kts'].some(name => fs.existsSync(path.join(dir, name)))
+
 const isBuild = dir => fs.existsSync(dir) && fs.statSync(dir).isDirectory()
 
 function collectBuilds(dir, builds) {
@@ -20,21 +36,15 @@ function collectBuilds(dir, builds) {
     builds.add(dir)
     const included = [...settingsOf(dir).matchAll(/\bincludeBuild\s*\(?\s*["']([^"'$]+)["']/g)]
         .map(([, relative]) => path.resolve(dir, relative))
-    return [...included, path.join(dir, 'buildSrc')]
+    return [...included, ...autoIncludedBuilds(dir), path.join(dir, 'buildSrc')]
         .filter(build => isBuild(build) && (build + path.sep).startsWith(workspace + path.sep))
         .reduce((found, build) => collectBuilds(build, found), builds)
 }
 
 function projectDirs(dir, builds) {
-    const children = fs
-        .readdirSync(dir, { withFileTypes: true })
-        .filter(entry => entry.isDirectory() && !entry.name.startsWith('.') && !ignoredDirs.has(entry.name))
-        .map(entry => path.join(dir, entry.name))
-        .filter(child => !builds.has(child) && settingsOf(child) === '')
+    const children = childDirs(dir).filter(child => !builds.has(child) && !hasSettings(child))
     return [dir, ...children.flatMap(child => projectDirs(child, builds))]
 }
-
-const isProject = dir => ['build.gradle', 'build.gradle.kts'].some(name => fs.existsSync(path.join(dir, name)))
 
 const builds = collectBuilds(workspace, new Set())
 
