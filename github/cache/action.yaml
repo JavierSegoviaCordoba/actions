@@ -11,6 +11,11 @@ inputs:
     description: 'Cache key'
     required: true
     type: string
+  restore-keys:
+    description: 'Key prefixes to restore from when the key has no exact match'
+    default: ''
+    required: false
+    type: string
 
 
 runs:
@@ -22,3 +27,4 @@ runs:
       with:
         path: ${{ inputs.path }}
         key: ${{ inputs.key }}
+        restore-keys: ${{ inputs.restore-keys }}
