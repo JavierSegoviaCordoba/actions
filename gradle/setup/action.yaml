@@ -18,6 +18,11 @@ inputs:
     description: 'Cache encryption key'
     required: true
     type: string
+  configuration-cache-included-builds:
+    default: ''
+    description: 'Included builds to cache besides `buildSrc` and `build-logic`, separated by commas or spaces'
+    required: false
+    type: string
   gradle-home-cache-includes:
     default: |
       caches
@@ -53,7 +58,18 @@ runs:
       id: configuration-cache
       if: inputs.cache-enabled != 'false' && inputs.cache-encryption-key != ''
       shell: bash
-      run: node "$GITHUB_ACTION_PATH/configuration-cache-paths.js"
+      env:
+        INCLUDED_BUILDS: ${{ inputs.configuration-cache-included-builds }}
+      run: |
+        read -r -d '' -a builds <<< "buildSrc build-logic ${INCLUDED_BUILDS//,/ }" || true
+        {
+          echo 'paths<<END_OF_PATHS'
+          echo '.gradle/configuration-cache'
+          for build in "${builds[@]}"; do
+            printf '%s/build\n%s/*/build\n' "${build%/}" "${build%/}"
+          done
+          echo 'END_OF_PATHS'
+        } >> "$GITHUB_OUTPUT"
 
     - name: 💽 Cache Gradle configuration cache
       if: inputs.cache-enabled != 'false' && inputs.cache-encryption-key != ''
