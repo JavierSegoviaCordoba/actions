@@ -49,11 +49,17 @@ runs:
         gradle-home-cache-includes: ${{ inputs.gradle-home-cache-includes }}
         validate-wrappers: ${{ inputs.validate-wrappers }}
 
+    - name: 🔎 Find Gradle configuration cache paths
+      id: configuration-cache
+      if: inputs.cache-enabled != 'false' && inputs.cache-encryption-key != ''
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/configuration-cache-paths.js"
+
     - name: 💽 Cache Gradle configuration cache
       if: inputs.cache-enabled != 'false' && inputs.cache-encryption-key != ''
       uses: JavierSegoviaCordoba/actions/github/cache@main
       with:
-        path: '.gradle/configuration-cache'
+        path: ${{ steps.configuration-cache.outputs.paths }}
         key: gradle-configuration-cache-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/libs.versions.toml') }}-${{ github.sha }}
         restore-keys: gradle-configuration-cache-${{ runner.os }}-${{ github.job }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/libs.versions.toml') }}-
 
